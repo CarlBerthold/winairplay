@@ -52,7 +52,8 @@ const (
 	tpmBottomAlign = 0x0020
 	tpmReturnCmd   = 0x0100
 
-	swHide = 0
+	swHide       = 0
+	swShowNormal = 1
 
 	// Menu command IDs
 	cmdToggleStart = 1001
@@ -92,6 +93,7 @@ var (
 	procDestroyIcon         = user32.NewProc("DestroyIcon")
 	procShowWindow          = user32.NewProc("ShowWindow")
 	procShellNotifyIconW    = shell32.NewProc("Shell_NotifyIconW")
+	procShellExecuteW       = shell32.NewProc("ShellExecuteW")
 	procGetModuleHandleW    = kernel32.NewProc("GetModuleHandleW")
 	procGetConsoleWindow    = kernel32.NewProc("GetConsoleWindow")
 )
@@ -628,9 +630,11 @@ func (c *controller) scanDevicesAsync() {
 
 func (c *controller) openConfigFile() {
 	path := c.opts.ConfigPath
-	if path == "" {
+	if path == "" || !filepath.IsAbs(path) {
 		if exe, err := os.Executable(); err == nil {
 			path = filepath.Join(filepath.Dir(exe), config.DefaultFileName)
+		} else if abs, err := filepath.Abs(config.DefaultFileName); err == nil {
+			path = abs
 		} else {
 			path = config.DefaultFileName
 		}
@@ -639,6 +643,7 @@ func (c *controller) openConfigFile() {
 		vol := 80.0
 		_ = config.Save(path, &config.Config{
 			DefaultProfile: "wohnzimmer",
+			APIListen:      "127.0.0.1:8765",
 			Profiles: map[string]config.Profile{
 				"wohnzimmer": {
 					Name:     "Wohnzimmer AirPort Express",
@@ -650,7 +655,23 @@ func (c *controller) openConfigFile() {
 			},
 		})
 	}
-	_ = exec.Command("cmd", "/c", "start", "", path).Start()
+	// Use ShellExecuteW directly (works on UNC paths like \\wsl.localhost\... where
+	// cmd.exe resets CWD to C:\Windows). Fall back to notepad.exe if .json has no
+	// associated editor on the machine.
+	verb, _ := syscall.UTF16PtrFromString("open")
+	filePtr, _ := syscall.UTF16PtrFromString(path)
+	dirPtr, _ := syscall.UTF16PtrFromString(filepath.Dir(path))
+	ret, _, _ := procShellExecuteW.Call(
+		c.hwnd,
+		uintptr(unsafe.Pointer(verb)),
+		uintptr(unsafe.Pointer(filePtr)),
+		0,
+		uintptr(unsafe.Pointer(dirPtr)),
+		swShowNormal,
+	)
+	if ret <= 32 {
+		_ = exec.Command("notepad.exe", path).Start()
+	}
 }
 
 func createIconHandle(dib []byte) uintptr {

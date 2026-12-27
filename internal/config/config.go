@@ -35,16 +35,26 @@ type Config struct {
 	Profiles       map[string]Profile `json:"profiles"`
 }
 
-// FindPath locates config.json (explicit path > current directory > exe directory).
+// FindPath locates config.json (explicit path > current directory > exe directory)
+// and always returns an absolute path so UNC/WSL paths work reliably on Windows.
 func FindPath(explicit string) (string, bool) {
 	if explicit != "" {
-		_, err := os.Stat(explicit)
-		return explicit, err == nil
+		abs, err := filepath.Abs(explicit)
+		if err != nil {
+			abs = explicit
+		}
+		_, statErr := os.Stat(abs)
+		return abs, statErr == nil
 	}
-	candidates := []string{DefaultFileName}
+	var candidates []string
+	if absCwd, err := filepath.Abs(DefaultFileName); err == nil {
+		candidates = append(candidates, absCwd)
+	}
+	exeDefault := DefaultFileName
 	if exe, err := os.Executable(); err == nil {
 		exeCfg := filepath.Join(filepath.Dir(exe), DefaultFileName)
-		if exeCfg != DefaultFileName {
+		exeDefault = exeCfg
+		if len(candidates) == 0 || candidates[0] != exeCfg {
 			candidates = append(candidates, exeCfg)
 		}
 	}
@@ -53,7 +63,7 @@ func FindPath(explicit string) (string, bool) {
 			return p, true
 		}
 	}
-	return DefaultFileName, false
+	return exeDefault, false
 }
 
 // Load reads and parses a config.json file.
