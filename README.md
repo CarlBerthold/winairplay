@@ -16,9 +16,12 @@ Schlanke, eigenständige AirPlay-Audio-Bridge in **Go** (ohne CGO, ohne Python, 
 ---
 
 ## Schnellstart (Windows)
-1. `winairplay.exe` (+ optional `config.json` aus `config.example.json`) in einen Ordner legen, z. B. `C:\Tools\winairplay\`.
-2. **Doppelklick auf `winairplay.exe`** → erscheint direkt als Icon im System-Tray (rechts unten neben der Uhr).
-3. Klick auf das Tray-Icon → Raum, Anwendung/Gerät, Lautstärke und Latenz direkt auswählen!
+1. **Binary besorgen** (im Git-Repo liegt bewusst nur der Quellcode):
+   - **Fertiger Download:** `winairplay-windows-amd64.zip` unter [**Releases**](https://github.com/CarlBerthold/winairplay/releases) herunterladen und entpacken (z. B. nach `C:\Tools\winairplay\`).
+   - **Oder selbst bauen:** Repo klonen und **`build.bat`** starten (benötigt Go 1.26+) — erzeugt `winairplay.exe` direkt im Ordner.
+2. Optional `config.example.json` als `config.json` daneben legen und anpassen.
+3. **Doppelklick auf `winairplay.exe`** → erscheint direkt als Icon im System-Tray (rechts unten neben der Uhr).
+4. Klick auf das Tray-Icon → Raum, Anwendung/Gerät, Lautstärke und Latenz direkt auswählen!
 
 ### Autostart (Windows)
 - **`autostart-install.bat`** startet `winairplay.exe` automatisch beim Windows-Login im Tray.
