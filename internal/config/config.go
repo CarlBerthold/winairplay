@@ -1,5 +1,5 @@
 // Package config loads and saves optional JSON device profiles (config.json)
-// so WinAirPlay can be started via double-click without CLI flags.
+// so WinAirPlay can be started via tray / double-click without CLI flags.
 package config
 
 import (
@@ -22,11 +22,16 @@ type Profile struct {
 	Password string   `json:"password,omitempty"`
 	Volume   *float64 `json:"volume,omitempty"`
 	BufferMS int      `json:"buffer_ms,omitempty"`
+	Mode     string   `json:"mode,omitempty"`   // "all" (default) | "device" | "app"
+	Device   string   `json:"device,omitempty"` // output device name/id when mode="device"
+	App      string   `json:"app,omitempty"`    // process name or window title when mode="app"
 }
 
 // Config is the root structure of config.json.
 type Config struct {
 	DefaultProfile string             `json:"default_profile,omitempty"`
+	APIListen      string             `json:"api_listen,omitempty"` // e.g. "127.0.0.1:8765" or "0.0.0.0:8765"
+	AutoConnect    *bool              `json:"auto_connect,omitempty"`
 	Profiles       map[string]Profile `json:"profiles"`
 }
 

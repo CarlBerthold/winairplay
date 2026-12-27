@@ -1,69 +1,102 @@
-# WinAirPlay (Go)
+# WinAirPlay (Go — Windows & Linux)
 
-Schlanke, einzelne Windows-`.exe` (~5,3 MB) in **Go** (ohne CGO, ohne Python, ohne Apple Bonjour, ohne FFmpeg). Streamt deinen kompletten Windows-Systemton per **WASAPI Loopback** in verlustfreier CD-Qualität (44,1 kHz / 16-Bit Stereo ALAC) an deine **AirPort Express (AirPlay 2 / HAP Transient Pairing & AirPlay 1 / RAOP)**.
+Schlanke, eigenständige AirPlay-Audio-Bridge in **Go** (ohne CGO, ohne Python, ohne Apple Bonjour, ohne FFmpeg). Streamt verlustfreies CD-Audio (44,1 kHz / 16-Bit Stereo ALAC) an **AirPort Express** und andere **AirPlay 2 (HAP Transient Pairing)** & **AirPlay 1 (RAOP)** Empfänger — für **Windows und Linux**.
 
 ## Highlights
-- **AirPlay 2 (Firmware 7.8.1+)** via HAP Transient Pairing + ChaCha20-Poly1305 Realtime ALAC
-- **AirPlay 1 (RAOP)** Fallback für ältere Firmware (embedded RAOP Public Key)
-- **Familienfreundlich über `config.json`**: Einmal einrichten → danach reicht ein Doppelklick auf `winairplay.exe` (ohne Konsole oder Flags!)
-- **Automatische Suche** per mDNS + schnellem LAN-Fallback (funktioniert selbst bei „Öffentlichem“ WLAN, Tailscale, Docker oder WSL)
+- **Windows System-Tray-Menü (Standard bei Doppelklick):** Kein schwarzes Konsolenfenster — direkt neben der Uhr **Start/Stop**, **Raum**, **Ton-Quelle (Alles / Ausgabegerät / einzelne Anwendung)**, **Live-Lautstärke** und **Musik/Video-Latenz** umschalten.
+- **Flexible Ton-Quellen (Windows & Linux):**
+  - `all`: Gesamter PC-Ton (Windows WASAPI Loopback / Linux PipeWire & PulseAudio Monitor)
+  - `app`: Nur eine einzelne Anwendung (Windows 10 20348+ / Windows 11 **WASAPI Process Loopback** ohne Treiber; Linux **PipeWire** `pw-record --target`)
+  - `device`: Bestimmtes Ausgabegerät (z. B. virtuelles Kabel wie VB-Cable oder separater Linux-Sink)
+- **AirPlay 2 & AirPlay 1:** Vollständiges HAP Transient Pairing (SRP-6a + ChaCha20-Poly1305) inkl. AirPort Express Firmware `7.8.1` sowie klassisches RAOP.
+- **Smarte Suche:** mDNS + automatischer LAN-Fallback-Scan (funktioniert auch bei „Öffentlichem“ WLAN, Tailscale, Docker oder WSL).
+- **Familienfreundlich über `config.json`:** Profile pro Raum/Anwendung, einfach teilbar.
+- **Open-Source REST-API (v1):** Optional für Home Assistant, Skripte und eigene Frontends (siehe [docs/API.md](docs/API.md)).
 
-## Einrichtung für Familie / Doppelklick (`config.json`)
-Lege einfach eine **`config.json`** neben die `winairplay.exe` (Vorlage: `config.example.json` — oder automatisch erzeugen lassen mit `winairplay.exe --init-config`):
+---
+
+## Schnellstart (Windows)
+1. `winairplay.exe` (+ optional `config.json` aus `config.example.json`) in einen Ordner legen, z. B. `C:\Tools\winairplay\`.
+2. **Doppelklick auf `winairplay.exe`** → erscheint direkt als Icon im System-Tray (rechts unten neben der Uhr).
+3. Klick auf das Tray-Icon → Raum, Anwendung/Gerät, Lautstärke und Latenz direkt auswählen!
+
+### Autostart (Windows)
+- **`autostart-install.bat`** startet `winairplay.exe` automatisch beim Windows-Login im Tray.
+- **`autostart-remove.bat`** entfernt den Autostart wieder.
+
+---
+
+## Schnellstart (Linux — PipeWire / PulseAudio)
+```bash
+# Bauen (Go 1.26+)
+CGO_ENABLED=0 go build -ldflags="-s -w" -o winairplay ./cmd/winairplay
+
+# AirPlay-Empfänger und Audio-Quellen anzeigen
+./winairplay --list
+./winairplay --list-sources
+
+# Gesamten Systemton streamen (inkl. lokaler REST-API)
+./winairplay --api 127.0.0.1:8765
+
+# Nur eine bestimmte PipeWire-App streamen
+./winairplay --mode app --app firefox
+```
+*Voraussetzung unter Linux:* `parec` (PulseAudio / `pipewire-pulse`) oder `pw-record` + `pw-dump` (PipeWire) sowie `pactl`.
+
+---
+
+## Konfiguration (`config.json`)
+Vorlage in [config.example.json](config.example.json) — oder automatisch erzeugen mit `winairplay.exe --init-config`:
 
 ```json
 {
   "default_profile": "wohnzimmer",
+  "api_listen": "127.0.0.1:8765",
   "profiles": {
     "wohnzimmer": {
       "name": "Wohnzimmer AirPort Express",
       "host": "192.168.1.50",
       "port": 7000,
-      "password": "",
       "volume": 80,
-      "buffer_ms": 1000
+      "buffer_ms": 1000,
+      "mode": "all"
     },
-    "kueche": {
-      "name": "Kueche AirPort Express",
-      "host": "",
+    "spotify_only": {
+      "name": "Wohnzimmer AirPort Express",
+      "host": "192.168.1.50",
       "port": 7000,
-      "volume": 75,
-      "buffer_ms": 1000
+      "volume": 90,
+      "buffer_ms": 1000,
+      "mode": "app",
+      "app": "spotify.exe"
     }
   }
 }
 ```
 
-- **Mit `default_profile`:** Doppelklick auf `winairplay.exe` verbindet sich sofort mit diesem Raum.
-- **Ohne `default_profile` (leer `""`):** Beim Doppelklick erscheint eine einfache nummerierte Raum-Auswahl (`1`, `2`, ... + Enter).
-- **`host` leer lassen (`""`):** Das Gerät wird automatisch anhand von `name` im WLAN gesucht (robust bei wechselnder IP). Mit fester `host`-IP verbindet es in < 1 Sekunde.
-- **Teilen in der Familie:** Einfach `winairplay.exe` + eure `config.json` in einen Ordner kopieren (z. B. `C:\Tools\winairplay\`) — fertig!
+---
 
-## Nutzung im Terminal (optional)
+## Terminal-Optionen (`--cli`)
 ```bat
-:: Geräte im WLAN anzeigen
-winairplay.exe --list
+:: Terminal-Modus unter Windows (ohne Tray) + Live-Diagnose
+winairplay.exe --cli -v
 
-:: config.json automatisch aus gefundenen Geräten erstellen
-winairplay.exe --init-config
+:: Nur eine laufende App streamen
+winairplay.exe --cli --mode app --app spotify.exe
 
-:: Bestimmtes Profil aus config.json starten
-winairplay.exe --profile kueche
+:: Bestimmtes Windows-Ausgabegerät (z. B. VB-Cable) streamen
+winairplay.exe --cli --mode device --device "CABLE Input"
 
-:: Verbindung testen (ohne Audio-Loop)
-winairplay.exe --test-connect
+:: Alle verfügbaren Ausgabegeräte & Apps anzeigen
+winairplay.exe --list-sources
 
-:: Mit Live-Diagnose starten (alle 5s Pakete, Timing, Retransmits)
-winairplay.exe -v
-
-:: Einzelne Werte per Flag überschreiben
-winairplay.exe --volume 100 --buffer-ms 500
+:: REST-API aktivieren (Doku: docs/API.md)
+winairplay.exe --api 127.0.0.1:8765
 ```
 
-## Selbst bauen (optional)
-1. **Go 1.26+** installieren (<https://go.dev/dl/>)
-2. **`build.bat`** starten (oder in WSL: `CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o winairplay.exe ./cmd/winairplay`)
-
-## Windows-Autostart
-- Empfehlung: `winairplay.exe` (+ optional `config.json`) in einen lokalen Ordner kopieren (z. B. `C:\Tools\winairplay\`) und dort **`autostart-install.bat`** ausführen (startet minimiert beim Windows-Login).
-- **Entfernen:** `autostart-remove.bat`
+## Selbst bauen
+- **Windows:** `build.bat` ausführen (benötigt Go 1.26+).
+- **Cross-Compile von Linux für Windows:**
+  ```bash
+  CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o winairplay.exe ./cmd/winairplay
+  ```

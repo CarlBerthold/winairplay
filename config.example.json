@@ -1,5 +1,6 @@
 {
   "default_profile": "wohnzimmer",
+  "api_listen": "127.0.0.1:8765",
   "profiles": {
     "wohnzimmer": {
       "name": "Wohnzimmer AirPort Express",
@@ -7,15 +8,26 @@
       "port": 7000,
       "password": "",
       "volume": 80,
-      "buffer_ms": 1000
+      "buffer_ms": 1000,
+      "mode": "all"
     },
-    "kueche": {
+    "spotify_only": {
+      "name": "Wohnzimmer AirPort Express",
+      "host": "192.168.1.50",
+      "port": 7000,
+      "volume": 90,
+      "buffer_ms": 1000,
+      "mode": "app",
+      "app": "spotify.exe"
+    },
+    "kueche_virtual": {
       "name": "Kueche AirPort Express",
       "host": "192.168.1.51",
       "port": 7000,
-      "password": "",
       "volume": 75,
-      "buffer_ms": 1000
+      "buffer_ms": 1000,
+      "mode": "device",
+      "device": "CABLE Input"
     }
   }
 }

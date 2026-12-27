@@ -1,3 +1,4 @@
 *.exe
+/winairplay
 /raop_pubkey.b64
 /config.json
