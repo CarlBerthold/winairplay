@@ -1,0 +1,3 @@
+*.exe
+/raop_pubkey.b64
+/config.json

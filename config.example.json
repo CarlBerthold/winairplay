@@ -1,0 +1,21 @@
+{
+  "default_profile": "wohnzimmer",
+  "profiles": {
+    "wohnzimmer": {
+      "name": "Wohnzimmer AirPort Express",
+      "host": "",
+      "port": 7000,
+      "password": "",
+      "volume": 80,
+      "buffer_ms": 1000
+    },
+    "kueche": {
+      "name": "Kueche AirPort Express",
+      "host": "192.168.1.51",
+      "port": 7000,
+      "password": "",
+      "volume": 75,
+      "buffer_ms": 1000
+    }
+  }
+}
